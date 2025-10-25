@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Connect With Us | Terminal Interface</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --terminal-bg: #0d1117;
+      --terminal-header: #161b22;
+      --terminal-border: #30363d;
+      --terminal-text: #f0f6fc;
+      --terminal-accent: #58a6ff;
+      --terminal-success: #3fb950;
+      --terminal-warning: #d29922;
+      --terminal-error: #f85149;
+      --terminal-highlight: #8b949e;
+      --glow-color: rgba(88, 166, 255, 0.7);
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background: radial-gradient(circle at center, #0a0e17 0%, #050811 100%);
+      color: var(--terminal-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+    
+    .particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+    
+    .particle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background-color: var(--terminal-accent);
+      border-radius: 50%;
+      opacity: 0.3;
+    }
+    
+    .terminal {
+      width: 100%;
+      max-width: 800px;
+      background-color: var(--terminal-bg);
+      border: 1px solid var(--terminal-border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), 0 0 30px rgba(88, 166, 255, 0.1);
+      transform: translateY(20px);
+      opacity: 0;
+      animation: terminal-appear 0.8s ease-out forwards;
+      position: relative;
+      z-index: 10;
+    }
+    
+    @keyframes terminal-appear {
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    
+    .terminal::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      background: linear-gradient(45deg, var(--terminal-accent), #ff00ff, #00ffff, var(--terminal-accent));
+      border-radius: 14px;
+      z-index: -1;
+      opacity: 0;
+      transition: opacity 0.5s;
+    }
+    
+    .terminal:hover::before {
+      opacity: 0.3;
+      animation: border-glow 3s linear infinite;
+    }
+    
+    @keyframes border-glow {
+      0% {
+        filter: hue-rotate(0deg);
+      }
+      100% {
+        filter: hue-rotate(360deg);
+      }
+    }
+    
+    .terminal-header {
+      background-color: var(--terminal-header);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--terminal-border);
+      position: relative;
+    }
+    
+    .terminal-controls {
+      display: flex;
+      gap: 8px;
+      margin-right: 15px;
+    }
+    
+    .control {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+    
+    .control:hover {
+      transform: scale(1.2);
+    }
+    
+    .control.close {
+      background-color: #ff5f57;
+    }
+    
+    .control.minimize {
+      background-color: #ffbd2e;
+    }
+    
+    .control.maximize {
+      background-color: #28ca42;
+    }
+    
+    .terminal-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--terminal-highlight);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .blinking-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--terminal-success);
+      border-radius: 50%;
+      animation: blink-dot 1.5s infinite;
+    }
+    
+    @keyframes blink-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    
+    .terminal-body {
+      padding: 20px;
+      min-height: 500px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    
+    .prompt {
+      display: flex;
+      margin-bottom: 15px;
+      align-items: flex-start;
+    }
+    
+    .prompt-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    
+    .prompt-prefix {
+      color: var(--terminal-accent);
+      margin-right: 8px;
+      display: flex;
+      align-items: center;
+    }
+    
+    .prompt-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--terminal-text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      flex: 1;
+      caret-color: var(--terminal-accent);
+    }
+    
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 18px;
+      background-color: var(--terminal-accent);
+      margin-left: 2px;
+      animation: blink 1s infinite;
+    }
+    
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    
+    .output {
+      margin-bottom: 15px;
+      white-space: pre-wrap;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: output-appear 0.5s ease-out forwards;
+    }
+    
+    @keyframes output-appear {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .output.success {
+      color: var(--terminal-success);
+    }
+    
+    .output.error {
+      color: var(--terminal-error);
+    }
+    
+    .output.warning {
+      color: var(--terminal-warning);
+    }
+    
+    .output.info {
+      color: var(--terminal-accent);
+    }
+    
+    .form-container {
+      display: none;
+      margin-top: 20px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: form-appear 0.8s ease-out 0.3s forwards;
+    }
+    
+    @keyframes form-appear {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+      opacity: 0;
+      transform: translateX(-20px);
+      animation: form-group-appear 0.5s ease-out forwards;
+    }
+    
+    .form-group:nth-child(1) { animation-delay: 0.5s; }
+    .form-group:nth-child(2) { animation-delay: 0.7s; }
+    .form-group:nth-child(3) { animation-delay: 0.9s; }
+    
+    @keyframes form-group-appear {
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    
+    .form-label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--terminal-highlight);
+      font-size: 14px;
+    }
+    
+    .form-input {
+      width: 100%;
+      padding: 12px 15px;
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--terminal-border);
+      border-radius: 6px;
+      color: var(--terminal-text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+    
+    .form-input:focus {
+      outline: none;
+      border-color: var(--terminal-accent);
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.2);
+    }
+    
+    .btn {
+      background-color: var(--terminal-accent);
+      color: var(--terminal-bg);
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .btn:hover {
+      background-color: #4493f8;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(88, 166, 255, 0.4);
+    }
+    
+    .btn:active {
+      transform: translateY(0);
+    }
+    
+    .btn:disabled {
+      background-color: var(--terminal-border);
+      color: var(--terminal-highlight);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    
+    .btn::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 5px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.5);
+      opacity: 0;
+      border-radius: 100%;
+      transform: scale(1, 1) translate(-50%);
+      transform-origin: 50% 50%;
+    }
+    
+    .btn:focus:not(:active)::after {
+      animation: ripple 1s ease-out;
+    }
+    
+    @keyframes ripple {
+      0% {
+        transform: scale(0, 0);
+        opacity: 0.5;
+      }
+      100% {
+        transform: scale(20, 20);
+        opacity: 0;
+      }
+    }
+    
+    .hidden {
+      display: none;
+    }
+    
+    .typing {
+      overflow: hidden;
+      border-right: 2px solid var(--terminal-accent);
+      white-space: nowrap;
+      margin: 0 auto;
+      animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+    }
+    
+    @keyframes typing {
+      from { width: 0 }
+      to { width: 100% }
+    }
+    
+    @keyframes blink-caret {
+      from, to { border-color: transparent }
+      50% { border-color: var(--terminal-accent); }
+    }
+    
+    .success-animation {
+      text-align: center;
+      padding: 20px;
+      display: none;
+    }
+    
+    .checkmark {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: block;
+      stroke-width: 2;
+      stroke: var(--terminal-success);
+      stroke-miterlimit: 10;
+      margin: 0 auto;
+      box-shadow: inset 0px 0px 0px var(--terminal-success);
+      animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
+    }
+    
+    .checkmark__circle {
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      stroke-width: 2;
+      stroke-miterlimit: 10;
+      stroke: var(--terminal-success);
+      fill: none;
+      animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+    
+    .checkmark__check {
+      transform-origin: 50% 50%;
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards;
+    }
+    
+    @keyframes stroke {
+      100% {
+        stroke-dashoffset: 0;
+      }
+    }
+    
+    @keyframes scale {
+      0%, 100% {
+        transform: none;
+      }
+      50% {
+        transform: scale3d(1.1, 1.1, 1);
+      }
+    }
+    
+    @keyframes fill {
+      100% {
+        box-shadow: inset 0px 0px 0px 40px var(--terminal-success);
+      }
+    }
+    
+    .link-container {
+      text-align: center;
+      margin-top: 30px;
+      display: none;
+      opacity: 0;
+      animation: link-appear 1s ease-out 2s forwards;
+    }
+    
+    @keyframes link-appear {
+      to {
+        opacity: 1;
+      }
+    }
+    
+    .example-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(45deg, var(--terminal-accent), #8a2be2);
+      color: white;
+      text-decoration: none;
+      padding: 12px 25px;
+      border-radius: 30px;
+      font-weight: 500;
+      transition: all 0.4s;
+      box-shadow: 0 4px 15px rgba(88, 166, 255, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .example-link::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: 0.5s;
+    }
+    
+    .example-link:hover::before {
+      left: 100%;
+    }
+    
+    .example-link:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 7px 20px rgba(88, 166, 255, 0.5);
+    }
+    
+    .example-link:active {
+      transform: translateY(0);
+    }
+    
+    .pulse {
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.05);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+    
+    .connection-animation {
+      display: flex;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    
+    .connection-dots {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .connection-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: var(--terminal-accent);
+      animation: connection-pulse 1.5s infinite ease-in-out;
+    }
+    
+    .connection-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    
+    .connection-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+    
+    @keyframes connection-pulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.7;
+      }
+      50% {
+        transform: scale(1.3);
+        opacity: 1;
+      }
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 600px) {
+      .terminal-body {
+        padding: 15px;
+      }
+      
+      .prompt-input {
+        font-size: 14px;
+      }
+      
+      .terminal-title {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="particles" id="particles"></div>
+  
+  <div class="terminal">
+    <div class="terminal-header">
+      <div class="terminal-controls">
+        <div class="control close"></div>
+        <div class="control minimize"></div>
+        <div class="control maximize"></div>
+      </div>
+      <div class="terminal-title">
+        <i class="fas fa-terminal"></i>
+        connect@terminal:~
+        <div class="blinking-dot"></div>
+      </div>
+    </div>
+    
+    <div class="terminal-body">
+      <div class="output">Welcome to Terminal Connect Interface v2.1</div>
+      <div class="output">Type 'help' for available commands or 'connect' to start.</div>
+      
+      <div class="prompt">
+        <div class="prompt-prefix">user@terminal:~$</div>
+        <div class="prompt-line">
+          <span id="command-display"></span>
+          <span class="cursor" id="cursor"></span>
+        </div>
+      </div>
+      
+      <div id="output-container"></div>
+      
+      <div class="form-container" id="form-container">
+        <div class="connection-animation">
+          <div class="connection-dots">
+            <div class="connection-dot"></div>
+            <div class="connection-dot"></div>
+            <div class="connection-dot"></div>
+          </div>
+        </div>
+        
+        <form action="https://api.web3forms.com/submit" method="POST" id="connectForm">
+          <div class="form-group">
+            <label class="form-label" for="name"><i class="fas fa-user"></i> Name:</label>
+            <input class="form-input" type="text" name="name" id="name" placeholder="Enter your name" required />
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="email"><i class="fas fa-envelope"></i> Email:</label>
+            <input class="form-input" type="email" name="email" id="email" placeholder="Enter your email" required />
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="message"><i class="fas fa-comment"></i> Message:</label>
+            <textarea class="form-input" name="message" id="message" rows="5" placeholder="Enter your message" required></textarea>
+          </div>
+          
+          <input type="hidden" name="access_key" value="76d0ef1e-557a-4c4e-a1ed-7d7f9bfad63c" />
+          <input type="hidden" name="subject" value="New Connection Request from Terminal" />
+          <input type="hidden" name="from_name" value="Terminal Connect Form" />
+          
+          <!-- Web3Forms built-in hCaptcha -->
+          <div class="h-captcha" data-captcha="true"></div>
+          
+          <button class="btn pulse" type="submit">
+            <i class="fas fa-plug"></i> Establish Connection
+          </button>
+        </form>
+      </div>
+      
+      <div class="success-animation" id="success-animation">
+        <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+          <circle class="checkmark__circle" cx="26" cy="26" r="25" fill="none"/>
+          <path class="checkmark__check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+        </svg>
+        <div class="output success" style="margin-top: 20px; text-align: center;">
+          Connection established successfully! Click on button to Continue
+        </div>
+      </div>  
+      
+      <div class="link-container" id="link-container">
+        <a href="source code.html" target="_blank" class="example-link" id="example-link">
+          <i class="fas fa-external-link-alt"></i>
+          CONTINUE
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const commandDisplay = document.getElementById('command-display');
+      const cursor = document.getElementById('cursor');
+      const outputContainer = document.getElementById('output-container');
+      const formContainer = document.getElementById('form-container');
+      const connectForm = document.getElementById('connectForm');
+      const successAnimation = document.getElementById('success-animation');
+      const linkContainer = document.getElementById('link-container');
+      const exampleLink = document.getElementById('example-link');
+      
+      let currentCommand = '';
+      let commandHistory = [];
+      let historyIndex = -1;
+      
+      // Create background particles
+      createParticles();
+      
+      // Initial typing animation
+      setTimeout(() => {
+        typeText('connect', 0, () => {
+          setTimeout(() => {
+            executeCommand('connect');
+          }, 500);
+        });
+      }, 1000);
+      
+      // Handle keyboard input
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          executeCommand(currentCommand);
+        } else if (e.key === 'Backspace') {
+          if (currentCommand.length > 0) {
+            currentCommand = currentCommand.slice(0, -1);
+            updateCommandDisplay();
+          }
+        } else if (e.key === 'ArrowUp') {
+          if (historyIndex < commandHistory.length - 1) {
+            historyIndex++;
+            currentCommand = commandHistory[commandHistory.length - 1 - historyIndex];
+            updateCommandDisplay();
+          }
+        } else if (e.key === 'ArrowDown') {
+          if (historyIndex > 0) {
+            historyIndex--;
+            currentCommand = commandHistory[commandHistory.length - 1 - historyIndex];
+            updateCommandDisplay();
+          } else if (historyIndex === 0) {
+            historyIndex = -1;
+            currentCommand = '';
+            updateCommandDisplay();
+          }
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+          currentCommand += e.key;
+          updateCommandDisplay();
+        }
+      });
+      
+      function createParticles() {
+        const particlesContainer = document.getElementById('particles');
+        const particleCount = 50;
+        
+        for (let i = 0; i < particleCount; i++) {
+          const particle = document.createElement('div');
+          particle.classList.add('particle');
+          
+          // Random position
+          const posX = Math.random() * 100;
+          const posY = Math.random() * 100;
+          particle.style.left = `${posX}%`;
+          particle.style.top = `${posY}%`;
+          
+          // Random animation
+          const duration = 20 + Math.random() * 30;
+          const delay = Math.random() * 5;
+          particle.style.animation = `float ${duration}s ${delay}s infinite linear`;
+          
+          particlesContainer.appendChild(particle);
+        }
+        
+        // Add floating animation
+        const style = document.createElement('style');
+        style.textContent = `
+          @keyframes float {
+            0% {
+              transform: translate(0, 0) rotate(0deg);
+              opacity: 0.3;
+            }
+            25% {
+              transform: translate(${Math.random() * 100 - 50}px, ${Math.random() * 100 - 50}px) rotate(90deg);
+              opacity: 0.6;
+            }
+            50% {
+              transform: translate(${Math.random() * 100 - 50}px, ${Math.random() * 100 - 50}px) rotate(180deg);
+              opacity: 0.3;
+            }
+            75% {
+              transform: translate(${Math.random() * 100 - 50}px, ${Math.random() * 100 - 50}px) rotate(270deg);
+              opacity: 0.6;
+            }
+            100% {
+              transform: translate(0, 0) rotate(360deg);
+              opacity: 0.3;
+            }
+          }
+        `;
+        document.head.appendChild(style);
+      }
+      
+      function updateCommandDisplay() {
+        commandDisplay.textContent = currentCommand;
+      }
+      
+      function typeText(text, index, callback) {
+        if (index < text.length) {
+          currentCommand += text.charAt(index);
+          updateCommandDisplay();
+          setTimeout(() => typeText(text, index + 1, callback), 100);
+        } else {
+          if (callback) callback();
+        }
+      }
+      
+      function executeCommand(cmd) {
+        // Add to history
+        if (cmd.trim() !== '') {
+          commandHistory.push(cmd);
+          historyIndex = -1;
+        }
+        
+        // Create output element
+        const output = document.createElement('div');
+        output.className = 'output';
+        output.innerHTML = `<span class="prompt-prefix">user@terminal:~$</span> ${cmd}`;
+        outputContainer.appendChild(output);
+        
+        // Process command
+        processCommand(cmd.toLowerCase().trim());
+        
+        // Clear current command
+        currentCommand = '';
+        updateCommandDisplay();
+        
+        // Scroll to bottom
+        outputContainer.scrollTop = outputContainer.scrollHeight;
+      }
+      
+      function processCommand(cmd) {
+        const output = document.createElement('div');
+        output.className = 'output';
+        
+        switch(cmd) {
+          case 'help':
+            output.innerHTML = `
+Available commands:
+<span class="output success">connect</span> - Open connection form
+<span class="output success">clear</span> - Clear terminal
+<span class="output success">help</span> - Show this help message
+<span class="output success">about</span> - About this interface
+<span class="output success">status</span> - Check connection status
+            `;
+            break;
+            
+          case 'connect':
+            output.innerHTML = '<span class="output success">Establishing connection...</span>';
+            setTimeout(() => {
+              formContainer.style.display = 'block';
+              outputContainer.scrollTop = outputContainer.scrollHeight;
+            }, 800);
+            break;
+            
+          case 'status':
+            output.innerHTML = '<span class="output info">Connection status: Ready</span>';
+            break;
+            
+          case 'clear':
+            outputContainer.innerHTML = '';
+            return; // Don't add the output element
+            
+          case 'about':
+            output.innerHTML = `
+Terminal Connect Interface v2.1
+A professional terminal-style connection form with typing animations.
+Built with HTML, CSS, and JavaScript.
+            `;
+            break;
+            
+          case '':
+            output.innerHTML = '';
+            break;
+            
+          default:
+            output.innerHTML = `<span class="output error">Command not found: ${cmd}. Type 'help' for available commands.</span>`;
+            break;
+        }
+        
+        outputContainer.appendChild(output);
+        outputContainer.scrollTop = outputContainer.scrollHeight;
+      }
+      
+      // Handle form submission
+      connectForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const originalText = submitBtn.textContent;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting...';
+        submitBtn.disabled = true;
+        
+        try {
+          // Get form data
+          const formData = new FormData(this);
+          
+          // Send to Web3Forms
+          const response = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            body: formData
+          });
+          
+          const result = await response.json();
+          
+          if (result.success) {
+            // Show success animation
+            formContainer.style.display = 'none';
+            successAnimation.style.display = 'block';
+            
+            // Show link after animation
+            setTimeout(() => {
+              linkContainer.style.display = 'block';
+              
+              // Auto-open link after 3 seconds
+              setTimeout(() => {
+                exampleLink.click();
+              }, 3000);
+            }, 2000);
+            
+          } else {
+            throw new Error(result.message || 'Failed to establish connection');
+          }
+        } catch (error) {
+          const output = document.createElement('div');
+          output.className = 'output error';
+          output.textContent = `✗ Connection error: ${error.message}`;
+          outputContainer.appendChild(output);
+          outputContainer.scrollTop = outputContainer.scrollHeight;
+          
+          submitBtn.innerHTML = originalText;
+          submitBtn.disabled = false;
+        }
+      });
+    });
+  </script>
+  
+  <!-- Web3Forms & hCaptcha Script -->
+  <script src="https://web3forms.com/client/script.js" async defer></script>
+</body>
+</html>

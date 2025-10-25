@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Source Code Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1f221f, #000000, #a8b2ae);
+            color: #043a00;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, #090a09, #1e211e);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .input-section {
+            padding: 25px;
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e1e5eb;
+        }
+        
+        .url-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        #urlInput {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        #urlInput:focus {
+            border-color: #4a6491;
+            outline: none;
+        }
+        
+        #fetchBtn {
+            background: linear-gradient(to right, #2c3e50, #4a6491);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        #fetchBtn:hover {
+            background: linear-gradient(to right, #34495e, #25cd60);
+            transform: translateY(-2px);
+        }
+        
+        .info-text {
+            font-size: 14px;
+            color: #6c757d;
+            margin-top: 10px;
+        }
+        
+        .result-section {
+            padding: 25px;
+            display: none;
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .result-header h2 {
+            color: #2c3e50;
+        }
+        
+        #copyBtn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        #copyBtn:hover {
+            background-color: #218838;
+        }
+        
+        #sourceCode {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+            line-height: 1.5;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #0fdb27;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            display: none;
+            background-color: #f8d7da;
+            color: #1c7226;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 5px solid #024515;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 14px;
+            border-top: 1px solid #e1e5eb;
+        }
+        
+        @media (max-width: 768px) {
+            .url-input-container {
+                flex-direction: column;
+            }
+            
+            #fetchBtn {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Website Source Code Viewer</h1>
+            <p class="subtitle">View the HTML source code of any website instantly</p>
+        </header>
+        
+        <div class="input-section">
+            <div class="url-input-container">
+                <input type="text" id="urlInput" placeholder="Enter website URL (e.g., https://example.com)">
+                <button id="fetchBtn">View Source Code</button>
+            </div>
+            <p class="info-text">Note: Due to browser security restrictions (CORS), some websites may not be accessible. For best results, try websites that allow cross-origin requests.</p>
+        </div>
+        
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Fetching source code...</p>
+        </div>
+        
+        <div class="error-message" id="errorMessage"></div>
+        
+        <div class="result-section" id="resultSection">
+            <div class="result-header">
+                <h2>Source Code</h2>
+                <button id="copyBtn">Copy to Clipboard</button>
+            </div>
+            <pre id="sourceCode"></pre>
+        </div>
+        
+        <footer>
+            <p>This tool works under Tech force technologies</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const urlInput = document.getElementById('urlInput');
+            const fetchBtn = document.getElementById('fetchBtn');
+            const sourceCode = document.getElementById('sourceCode');
+            const resultSection = document.getElementById('resultSection');
+            const loading = document.querySelector('.loading');
+            const errorMessage = document.getElementById('errorMessage');
+            const copyBtn = document.getElementById('copyBtn');
+            
+            // Focus on URL input when page loads
+            urlInput.focus();
+            
+            // Fetch source code when button is clicked
+            fetchBtn.addEventListener('click', fetchSourceCode);
+            
+            // Also fetch when Enter key is pressed in the input field
+            urlInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    fetchSourceCode();
+                }
+            });
+            
+            // Copy source code to clipboard
+            copyBtn.addEventListener('click', function() {
+                const textArea = document.createElement('textarea');
+                textArea.value = sourceCode.textContent;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                // Visual feedback
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = 'Copied!';
+                copyBtn.style.backgroundColor = '#218838';
+                
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.style.backgroundColor = '#28a745';
+                }, 2000);
+            });
+            
+            function fetchSourceCode() {
+                let url = urlInput.value.trim();
+                
+                // Validate URL
+                if (!url) {
+                    showError('Please enter a URL');
+                    return;
+                }
+                
+                // Add protocol if missing
+                if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                    url = 'https://' + url;
+                    urlInput.value = url;
+                }
+                
+                // Show loading indicator
+                loading.style.display = 'block';
+                resultSection.style.display = 'none';
+                errorMessage.style.display = 'none';
+                
+                // Use a CORS proxy to bypass restrictions
+                const proxyUrl = 'https://api.allorigins.win/raw?url=';
+                
+                fetch(proxyUrl + encodeURIComponent(url))
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! Status: ${response.status}`);
+                        }
+                        return response.text();
+                    })
+                    .then(data => {
+                        // Display the source code
+                        sourceCode.textContent = data;
+                        resultSection.style.display = 'block';
+                        loading.style.display = 'none';
+                    })
+                    .catch(error => {
+                        console.error('Error fetching source code:', error);
+                        showError(`Failed to fetch source code: ${error.message}. Try a different website or check the URL.`);
+                        loading.style.display = 'none';
+                    });
+            }
+            
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.style.display = 'block';
+                resultSection.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
